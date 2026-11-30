@@ -451,8 +451,11 @@ class VtonPipelineService
             return false;
         }
 
+        $pythonBin = PHP_OS_FAMILY === 'Windows' ? 'py' : (file_exists(base_path('.venv/bin/python')) ? escapeshellarg(base_path('.venv/bin/python')) : 'python3');
+
         $cmd = sprintf(
-            'py %s --garment %s --template %s --output %s --angle %s --category %s 2>&1',
+            '%s %s --garment %s --template %s --output %s --angle %s --category %s 2>&1',
+            $pythonBin,
             escapeshellarg($scriptPath),
             escapeshellarg($garmentPathAbs),
             escapeshellarg($templatePath),
