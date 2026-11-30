@@ -50,7 +50,7 @@
                 <label style="display:block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-secondary); margin-bottom:8px;">
                     New Password <span style="color:var(--text-muted); font-weight:400; text-transform:none;">(Leave blank to keep current)</span>
                 </label>
-                <input type="password" name="password" placeholder="••••••••"
+                <input type="password" name="password" placeholder="Enter new password"
                        style="width:100%; padding:12px 16px; border-radius:12px; background:#f8fafc; border:1px solid var(--border-glass); color:var(--text-primary); font-size:14px; outline:none;" />
             </div>
 
@@ -58,7 +58,7 @@
                 <label style="display:block; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:0.8px; color:var(--text-secondary); margin-bottom:8px;">
                     Confirm New Password
                 </label>
-                <input type="password" name="password_confirmation" placeholder="••••••••"
+                <input type="password" name="password_confirmation" placeholder="Confirm new password"
                        style="width:100%; padding:12px 16px; border-radius:12px; background:#f8fafc; border:1px solid var(--border-glass); color:var(--text-primary); font-size:14px; outline:none;" />
             </div>
 

@@ -111,12 +111,12 @@
         color: #fff;
     }
 
-    /* Fullscreen Loader Overlay on Submit */
+    /* Fullscreen Progress Bar Overlay on Submit */
     .submit-loader-overlay {
         display: none;
         position: fixed;
         inset: 0;
-        background: rgba(255, 255, 255, 0.86);
+        background: rgba(255, 255, 255, 0.88);
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
         z-index: 9999;
@@ -133,39 +133,101 @@
         background: #ffffff;
         border: 1px solid rgba(217, 28, 36, 0.22);
         border-radius: 20px;
-        padding: 32px 40px;
+        padding: 30px 34px;
         text-align: center;
-        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
-        max-width: 380px;
-        width: 90%;
+        box-shadow: 0 20px 50px rgba(15, 23, 42, 0.14);
+        max-width: 460px;
+        width: 92%;
     }
 
-    .spinner-ring {
-        width: 56px;
-        height: 56px;
-        margin: 0 auto 18px;
-        border-radius: 50%;
-        border: 4px solid #fee2e2;
-        border-top-color: var(--gold-primary);
-        animation: spinLoader 0.85s linear infinite;
+    .progress-percent-big {
+        font-size: 38px;
+        font-weight: 800;
+        font-family: 'Outfit', sans-serif;
+        color: var(--gold-primary);
+        line-height: 1;
+        margin-bottom: 8px;
     }
 
-    @keyframes spinLoader {
-        to { transform: rotate(360deg); }
+    .progress-track {
+        width: 100%;
+        height: 14px;
+        background: #f1f5f9;
+        border-radius: 999px;
+        overflow: hidden;
+        border: 1px solid #e2e8f0;
+        margin: 14px 0 12px;
+        position: relative;
+    }
+
+    .progress-fill {
+        height: 100%;
+        width: 0%;
+        background: var(--gold-gradient);
+        border-radius: 999px;
+        transition: width 0.35s ease;
+        position: relative;
+    }
+
+    .progress-fill::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0) 0%,
+            rgba(255, 255, 255, 0.35) 50%,
+            rgba(255, 255, 255, 0) 100%
+        );
+        animation: shimmerBar 1.4s infinite;
+    }
+
+    @keyframes shimmerBar {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+
+    .progress-steps-row {
+        display: flex;
+        justify-content: space-between;
+        gap: 6px;
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px solid #f1f5f9;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--text-muted);
+    }
+
+    .p-step.done {
+        color: #059669;
+    }
+
+    .p-step.active {
+        color: var(--gold-primary);
+        font-weight: 700;
     }
 </style>
 @endsection
 
 @section('content')
-<!-- Fullscreen Loader Overlay -->
+<!-- Fullscreen Progress Bar Overlay -->
 <div class="submit-loader-overlay" id="submit-loader-overlay">
     <div class="loader-card">
-        <div class="spinner-ring"></div>
-        <div style="font-size: 18px; font-weight: 700; color: var(--text-primary); font-family: 'Outfit', sans-serif; margin-bottom: 6px;">
-            Processing Garment...
+        <div class="progress-percent-big" id="progress-percent-text">0%</div>
+        <div style="font-size: 17px; font-weight: 700; color: var(--text-primary); font-family: 'Outfit', sans-serif;" id="progress-stage-title">
+            Uploading Garment...
         </div>
-        <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.5;">
-            Generating 4-angle virtual mannequin views. Please wait...
+
+        <div class="progress-track">
+            <div class="progress-fill" id="progress-bar-fill"></div>
+        </div>
+
+        <div class="progress-steps-row">
+            <span class="p-step active" id="pstep-1"><i class="fa-solid fa-circle-dot"></i> Front 0°</span>
+            <span class="p-step" id="pstep-2"><i class="fa-regular fa-circle"></i> Side 45°</span>
+            <span class="p-step" id="pstep-3"><i class="fa-regular fa-circle"></i> Back 180°</span>
+            <span class="p-step" id="pstep-4"><i class="fa-regular fa-circle"></i> Close-Up</span>
         </div>
     </div>
 </div>
@@ -382,20 +444,112 @@
         });
     }
 
-    // Show Loader on Form Submit
+    // Show Live Percentage Progress Bar on Form Submit
     const tryonForm = document.getElementById('tryon-form');
     const submitBtn = document.getElementById('submit-btn');
     const submitBtnContent = document.getElementById('submit-btn-content');
     const loaderOverlay = document.getElementById('submit-loader-overlay');
+    const percentText = document.getElementById('progress-percent-text');
+    const barFill = document.getElementById('progress-bar-fill');
+    const stageTitle = document.getElementById('progress-stage-title');
 
-    tryonForm.addEventListener('submit', function () {
+    function setStepBadge(stepNum, state) {
+        const el = document.getElementById('pstep-' + stepNum);
+        if (!el) return;
+        const labels = { 1: 'Front 0°', 2: 'Side 45°', 3: 'Back 180°', 4: 'Close-Up' };
+        el.className = 'p-step ' + state;
+        if (state === 'done') {
+            el.innerHTML = '<i class="fa-solid fa-circle-check"></i> ' + labels[stepNum];
+        } else if (state === 'active') {
+            el.innerHTML = '<i class="fa-solid fa-circle-dot"></i> ' + labels[stepNum];
+        } else {
+            el.innerHTML = '<i class="fa-regular fa-circle"></i> ' + labels[stepNum];
+        }
+    }
+
+    function updateProgressUI(pct) {
+        pct = Math.min(100, Math.max(0, Math.round(pct)));
+        percentText.innerText = pct + '%';
+        barFill.style.width = pct + '%';
+        submitBtnContent.innerHTML = '<i class="fa-solid fa-bolt"></i> <span>Processing ' + pct + '%...</span>';
+
+        if (pct < 20) {
+            stageTitle.innerText = 'Uploading & Validating Garment...';
+            setStepBadge(1, 'active'); setStepBadge(2, ''); setStepBadge(3, ''); setStepBadge(4, '');
+        } else if (pct < 45) {
+            stageTitle.innerText = 'Rendering Front Angle (0°)...';
+            setStepBadge(1, 'active'); setStepBadge(2, ''); setStepBadge(3, ''); setStepBadge(4, '');
+        } else if (pct < 70) {
+            stageTitle.innerText = 'Rendering Side Profile (45°)...';
+            setStepBadge(1, 'done'); setStepBadge(2, 'active'); setStepBadge(3, ''); setStepBadge(4, '');
+        } else if (pct < 88) {
+            stageTitle.innerText = 'Rendering Back View (180°)...';
+            setStepBadge(1, 'done'); setStepBadge(2, 'done'); setStepBadge(3, 'active'); setStepBadge(4, '');
+        } else if (pct < 100) {
+            stageTitle.innerText = 'Rendering Top Neckline Close-Up...';
+            setStepBadge(1, 'done'); setStepBadge(2, 'done'); setStepBadge(3, 'done'); setStepBadge(4, 'active');
+        } else {
+            stageTitle.innerText = '100% Complete! Opening Studio...';
+            setStepBadge(1, 'done'); setStepBadge(2, 'done'); setStepBadge(3, 'done'); setStepBadge(4, 'done');
+        }
+    }
+
+    tryonForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+
         submitBtn.disabled = true;
-        submitBtn.style.opacity = '0.85';
+        submitBtn.style.opacity = '0.9';
         submitBtn.style.cursor = 'not-allowed';
-        submitBtnContent.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> <span>Submitting...</span>';
         if (loaderOverlay) {
             loaderOverlay.classList.add('active');
         }
+
+        let currentPct = 2;
+        updateProgressUI(currentPct);
+
+        // Smooth progressive percentage ticker up to 94% while backend processes the 4 angles
+        const progressTimer = setInterval(() => {
+            if (currentPct < 30) {
+                currentPct += 3;
+            } else if (currentPct < 65) {
+                currentPct += 2;
+            } else if (currentPct < 88) {
+                currentPct += 1;
+            } else if (currentPct < 94) {
+                currentPct += 0.4;
+            }
+            updateProgressUI(currentPct);
+        }, 280);
+
+        const formData = new FormData(tryonForm);
+
+        fetch(tryonForm.action, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json'
+            },
+            body: formData
+        })
+        .then(async (response) => {
+            clearInterval(progressTimer);
+            if (response.redirected) {
+                updateProgressUI(100);
+                setTimeout(() => { window.location.href = response.url; }, 350);
+                return;
+            }
+            const data = await response.json();
+            if (data && data.redirect_url) {
+                updateProgressUI(100);
+                setTimeout(() => { window.location.href = data.redirect_url; }, 350);
+            } else {
+                tryonForm.submit();
+            }
+        })
+        .catch(() => {
+            clearInterval(progressTimer);
+            tryonForm.submit();
+        });
     });
 </script>
 @endsection

@@ -258,7 +258,7 @@
                             id="password"
                             name="password"
                             class="form-input"
-                            placeholder="••••••••"
+                            placeholder="Enter password"
                             required
                         >
                         <button type="button" class="toggle-password" onclick="togglePassword()" title="Show / Hide Password">
