@@ -241,8 +241,8 @@
                             id="email"
                             name="email"
                             class="form-input"
-                            value="{{ old('email', 'admin@kesaria.com') }}"
-                            placeholder="admin@kesaria.com"
+                            value="{{ old('email') }}"
+                            placeholder="Enter email address"
                             required
                             autofocus
                         >
